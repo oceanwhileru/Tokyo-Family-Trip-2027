@@ -76,8 +76,8 @@ window.TRIP = (() => {
   };
   const hotelName='Vessel Inn Ueno Iriya Ekimae';
   const places={
-    hotel:{cn:'Vessel Inn 上野入谷站前酒店',ja:'ベッセルイン上野入谷駅前',en:hotelName,address:'東京都台東区入谷1-25-6',tel:'+81 3-5603-7411',official:src.hotel,status:'Confirmed',booking:'已預訂',details:'1/24 入住、1/28 退房。S-DBL 兩間、四位成人、不含早餐。保留四晚並存放大件行李是待確認的規劃。'},
-    clad:{cn:'HOTEL CLAD 克拉德酒店',ja:'ホテル クラッド',en:'HOTEL CLAD',address:'静岡県御殿場市深沢2839-1',tel:'+81 550-81-0321',official:src.clad,status:'Confirmed',booking:'已選定但未預訂',details:'1/26–1/27，兩間、每間兩成人。首選富士景雙床一泊二食，其次富士景雙人床或含早餐。入住 15:00，退房 10:00。'},
+    hotel:{cn:'Vessel Inn 上野入谷站前酒店',ja:'ベッセルイン上野入谷駅前',en:hotelName,address:'東京都台東区入谷1-25-6',tel:'+81 3-5603-7411',official:src.hotel,status:'Confirmed',booking:'已預訂',stay:'1/24–1/28・東京',times:'入住 14:00 起／退房 11:00 前（JST）',details:'1/24 入住、1/28 退房。S-DBL 兩間、四位成人、不含早餐。保留四晚並存放大件行李是待確認的規劃。'},
+    clad:{cn:'HOTEL CLAD 克拉德酒店',ja:'ホテル クラッド',en:'HOTEL CLAD',address:'静岡県御殿場市深沢2839-1',tel:'+81 550-81-0321',official:src.clad,status:'Confirmed',booking:'已預訂',paid:true,stay:'1/26–1/27・御殿場',times:'入住 15:00 起／退房 10:00 前（JST）',details:'1/26 入住、1/27 退房。房型、餐食、入住條件及實付金額依訂單。'},
     outlet:{cn:'御殿場 Premium Outlets',ja:'御殿場プレミアム・アウトレット',en:'Gotemba Premium Outlets',address:'静岡県御殿場市深沢1312',official:src.outlet,status:'Confirmed',booking:'不適用',details:'冬季通常 10:00–19:00，個店與特別營業日另查。WEST、EAST、HILL SIDE 三區。'},
     oishi:{cn:'大石公園・河口湖北岸',ja:'大石公園・河口湖自然生活館',en:'Oishi Park / Kawaguchiko Natural Living Center',address:'山梨県南都留郡富士河口湖町大石2585',official:src.oishi,status:'Confirmed',booking:'不適用',details:'湖邊步道，可視路況縮短。自然生活館可休息，紅線巴士有站。'},
     shrine:{cn:'北口本宮冨士浅間神社',ja:'北口本宮冨士浅間神社',en:'Kitaguchi Hongu Fuji Sengen Jinja',address:'山梨県富士吉田市上吉田5558',official:src.shrine,status:'Confirmed',booking:'不適用',details:'林蔭參道有石階與結冰可能。以主殿區短程參拜為主。'},
@@ -88,7 +88,7 @@ window.TRIP = (() => {
     ({time,title,detail,query,kind,cost,mins,zone});
   const days = [
     {id:1,firstEventIndex:1,date:'2027-01-24',label:'1/24（日）',area:'上野・入谷',title:'抵達東京・上野入谷',summary:'搭早班機抵達成田，晚上留在飯店附近。',photo:'ueno',walk:'約 15–30 分鐘・低',meet:'08:00 桃園 T1 Peach 櫃位附近集合（台灣時間，規劃）',rest:'飯店大廳、入谷站旁餐廳',backup:'班機或入境延誤時順延入住、晚餐與採買。可在鐵路營運異常時查機場計程車或合法接送。',events:[
-      event('08:00','桃園第一航廈集合','10:40 起飛。Peach 國際線一般報到窗按起飛倒推約 08:40–09:50，出發前核對訂單。','Taoyuan Airport Terminal 1','main','','','TST'),
+      event('08:00','桃園第一航廈集合','10:40 起飛。依 Peach 桃園機場指引，報到時段約 08:10–09:50。出發前核對訂單。','Taoyuan Airport Terminal 1','main','','','TST'),
       event('10:40','MM626 桃園起飛','搭乘 Peach Aviation。飛行時間約 3 小時 15 分。','Taoyuan Airport Terminal 1','main','','','TST'),
       event('14:55','成田抵達・保留至少三小時','14:55–17:55 僅安排入境、領行李及赴飯店。若延誤，晚間活動隨之順延。','Narita Airport Terminal 1','main','','至少 180 分'),
       event('17:55','上野入谷飯店入住','預計抵達時間。大型行李可用電梯動線或自京成上野搭短程計程車。',hotelName),
@@ -109,7 +109,7 @@ window.TRIP = (() => {
       event('08:30','從入谷出發','Nippon 兩天方案先到上野站前門市 09:00 取車。一天方案可從 JR 上野站入谷口搭直達巴士，或到東京站八重洲南口搭較早班次；依預約班次調整離店時間。','JR 上野駅 入谷口 高速バスのりば','main','依路線','約 2–3 小時'),
       event('11:15','抵達御殿場・處理過夜行李','此時標以較早班次規劃。上野公布班次 09:55 發、12:10 抵達；先問 HOTEL CLAD 能否寄存。','HOTEL CLAD','main','','30–45 分'),
       event('11:30','Outlet 自由購物、午餐、下午茶','早到方案約 11:30–16:30；搭上野班可改約 12:20–17:20，並核對晚餐入場時間。分頭逛 WEST／EAST／HILL SIDE，午餐與休息可在 ITADAKI TERRACE。','Gotemba Premium Outlets','main','依個人採買','300 分'),
-      event('16:30','入住 HOTEL CLAD','入住可依購物及晚餐時間調整。由 HILL SIDE 往飯店；住客車輛可移至飯店專用停車場。','HOTEL CLAD'),
+      event('16:30','入住 HOTEL CLAD','房間已預訂並付款。入住可依購物及訂單餐次調整。由 HILL SIDE 往飯店；住客車輛可移至飯店專用停車場。','HOTEL CLAD'),
       event('18:00','晚餐・木之花之湯','按訂房方案確認餐次。飯後自由泡湯及休息，飲酒後不開車。','Konohana no Yu','main','依住宿方案','約 2–3 小時')
     ]},
     {id:4,date:'2027-01-27',label:'1/27（三）',area:'河口湖・富士吉田',title:'富士山一日遊・返回東京',summary:'天候許可走兩站，路況不佳就回東京。',photo:'fuji',walk:'約 25–50 分鐘・低至中，神社有石面',meet:'13:45 河口湖自然生活館入口；雨雪備案改約飯店大廳',rest:'河口湖自然生活館、餺飥午餐及飯店大廳',backup:'Plan B 依下方切換。道路封閉、降雪、結冰、雪鏈管制或駕駛信心不足時，停掉自駕。',events:[
@@ -130,21 +130,21 @@ window.TRIP = (() => {
       event('08:45','附近早餐','飯店早餐另計，或到便利店與附近咖啡店。',hotelName,'main','','40–60 分'),
       event('09:30','短程散步與最後採買','可選入谷鬼子母神周邊或藥妝店，逛一處即可。','入谷鬼子母神 真源寺','option','','20–35 分'),
       event('10:30','整理行李與退房','依飯店訂單辦退房，與家人確認護照、行李及退稅品。',hotelName),
-      event('11:40','完整保留五小時給返程','最晚 11:40 JST 開始赴機場。私人包車使用者報價 ¥16,000／車，尚未預訂，另可選 Skyliner 或其他京成路線。','Narita Airport Terminal 1 North Wing','main','包車 ¥4,000／人','至少 300 分'),
+      event('11:40','完整保留五小時給返程','已預訂並付款的私人包車由 Vessel Inn 前往成田。實際上車時間依預約通知，最晚 11:40 JST 開始赴機場。','Narita Airport Terminal 1 North Wing','main','包車已付款','至少 300 分'),
       event('16:40','MM623 成田起飛','前往 T1 北翼四樓報到。按訂單核對時刻與航廈，機場採買視候機餘裕。','Narita Airport Terminal 1 North Wing'),
       event('20:00','抵達桃園第一航廈','入境並領取托運行李。','Taoyuan Airport Terminal 1','main','','','TST')
     ]}
   ];
-  const task=(id,title,owner,due,note,url)=>({id,title,owner,due,note,url});
+  const task=(id,title,owner,due,note,url,completed=false)=>({id,title,owner,due,note,url,completed});
   const tasks=[
-    task('clad','預訂 HOTEL CLAD 兩間富士景房','Judy','儘早，規劃','雙床一泊二食優先，填兩房各兩成人，保留含稅總價和取消條款。',src.clad),
+    task('clad','預訂 1/26 HOTEL CLAD','Judy','已完成','已預訂、已付款。入住資訊依訂單。',src.clad,true),
     task('vessel','確認東京飯店保留四晚','Judy','入住前，規劃','確認 1/26 外宿當晚保留兩房與大型行李存放。',src.hotel),
     task('license','確認 Vito 台灣駕照正本與日文譯本','Vito','租車前，規劃','查正本效期、譯本、護照入境日期及門市付款文件。',src.thb),
     task('winter','確認日本右駕及冬季駕駛能力','Vito','租車前，規劃','有兩次右駕經驗；冬季能力待本人確認。',src.npa),
     task('carplan','選定取還車方案與車型','Vito','租車前，規劃','優先評估御殿場一天與河口湖異地還車。',src.toyotaGotemba),
     task('insurance','確認雪胎、4WD 選項及租車保險','Vito','訂車時，規劃','雪胎列必要條件。問免責、NOC、ETC 卡、事故救援及取消。',src.toyota),
     task('carbook','完成租車預訂','Vito','儘早，規劃','先確認適用同級車、取還店、營業時間與當日班次。',src.toyotaGotemba),
-    task('jpchauffeur','決定 1/28 日本私人機場接送','Judy','出發前，規劃','¥16,000 來源為使用者。確認營業資格、保險、容量、全包費及 T1。',src.nrtTaxi),
+    task('jpchauffeur','預訂 1/28 飯店至成田私人包車','Judy','已完成','已預訂、已付款。出發時間與行李容量依預約通知。',src.nrtTaxi,true),
     task('bags','確認 Peach 行李額度','全家','出發前，規劃','以訂單票種、加購重量及件數為準。',src.bags),
     task('food','必要餐廳預約','全家','出發前，規劃','銀座晚餐與 HOTEL CLAD 方案餐次。',src.cladFood),
     task('weather','重新確認天氣、道路及交通','全家','出發前與每天早上，JST','道路與各交通營運公司以當日公告為準。',src.drive)

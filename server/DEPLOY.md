@@ -13,3 +13,7 @@
 啟用 Google Sheets API，將指定的原生試算表授予 Cloud Run 服務帳戶編輯權，並設定 `TRIP_EXPENSE_SHEET_ID` 與 `TRIP_EXPENSE_TAB_ID`。部署後查詢 `/health/expense-sync`，確認服務能讀到「代墊明細」的欄位及計算公式。每筆新增支出和避免重複寫入用的識別資料會在同一批請求中儲存。以前只存在瀏覽器的支出由使用者選擇逐筆同步。
 
 可用 `npm ci` 和 `npm test` 執行伺服器測試。測試使用受控的登入替身和記憶體帳本，涵蓋不同帳號、重試、鎖定匯率和重複匯入。
+
+## 日文翻譯
+
+啟用 Cloud Translation API，並用 `/health/translation` 確認 Cloud Run 服務身分能連線。站內翻譯只接受家人登入後的日文或繁體中文，伺服器透過服務身分呼叫 Google Cloud。Firestore 只記錄每月累計字數，這個網站的上限為每月 200,000 字。

@@ -1,12 +1,15 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cleanEntry, validId } from './ledger-entry.mjs';
 import { cleanExpense } from './shared-expenses.mjs';
+import { translationInput } from './translate.mjs';
 
 const loginCookie = '__Host-trip-login';
 const proofPattern = /^[A-Za-z0-9_-]{43}$/;
 const random = () => randomBytes(32).toString('base64url');
 const digest = value => createHash('sha256').update(value).digest('base64url');
 const names = new Set(['Judy', 'Jennifer', 'Vito', 'Amy']);
+const toolViews = new Set(['ledger','expenses','translate']);
+const loginView = view => toolViews.has(view)?view:'ledger';
 const duration = {login: 10 * 60_000, handoff: 2 * 60_000, session: 8 * 3600_000};
 
 class HttpError extends Error {
@@ -30,7 +33,7 @@ async function body(req, limit) {
   catch { throw new HttpError(400, 'invalid_json'); }
 }
 
-export function createApi({ oauth, store, expenseSheet, site, backend, secret, allowedMembers, now = Date.now }) {
+export function createApi({ oauth, store, expenseSheet, translator, site, backend, secret, allowedMembers, now = Date.now }) {
   const web = new URL(site);
   const redirectUri = new URL('/auth/callback', backend).href;
   const memberFor = email => Object.hasOwn(allowedMembers, email) && allowedMembers[email];
@@ -53,9 +56,13 @@ export function createApi({ oauth, store, expenseSheet, site, backend, secret, a
     console.error('Expense sheet startup check failed', error.response?.status??error.code??error.message);
     return false;
   });
+  const translationCheck=translator?.check().then(()=>true,error=>{
+    console.error('Translation startup check failed',error.response?.status??error.code??error.message);
+    return false;
+  });
   function goBack(res, fields, view='ledger') {
     const url = new URL(web.href);
-    url.hash = 'tools/' + (view==='expenses'?'expenses':'ledger') + '?' + new URLSearchParams(fields);
+    url.hash = 'tools/' + loginView(view) + '?' + new URLSearchParams(fields);
     res.writeHead(303, { Location: url.href }).end();
   }
   function json(res, status, value) {
@@ -70,7 +77,7 @@ export function createApi({ oauth, store, expenseSheet, site, backend, secret, a
     const state = random();
     const nonce = random();
     const verifier = random();
-    const view = url.searchParams.get('view')==='expenses'?'expenses':'ledger';
+    const view = loginView(url.searchParams.get('view'));
     cookie(res, encode({kind: 'login', state, nonce, verifier, challenge, view, exp: now() + duration.login}), duration.login / 1000);
     const location = oauth.authorize({state, nonce, verifier, redirectUri});
     res.writeHead(302, { Location: location }).end();
@@ -109,6 +116,10 @@ export function createApi({ oauth, store, expenseSheet, site, backend, secret, a
         const ok=Boolean(await expenseSheetCheck);
         return json(res, ok?200:503, {ok});
       }
+      if (method === 'GET' && path === '/health/translation') {
+        const ok=Boolean(await translationCheck);
+        return json(res, ok?200:503, {ok});
+      }
       if (method === 'GET' && path === '/auth/start') return await start(url, res);
       if (method === 'GET' && path === '/auth/callback') {
         try { return await callback(req, url, res); }
@@ -131,6 +142,14 @@ export function createApi({ oauth, store, expenseSheet, site, backend, secret, a
       }
       const user = decode(req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1], 'session');
       if (!user || !names.has(user.member)) throw new HttpError(401, 'expired_session');
+      if (method==='POST' && path==='/translate') {
+        if(!translator)throw new HttpError(503,'translation_unavailable');
+        const input=translationInput(await body(req,8192));
+        if(!input)throw new HttpError(400,'invalid_translation');
+        const text=await translator.translate(input);
+        if(text===null)throw new HttpError(429,'translation_limit');
+        return json(res,200,{text});
+      }
       if (method === 'POST' && path === '/shared-expenses') {
         if (!expenseSheet) throw new HttpError(503, 'expense_sync_unavailable');
         const data=await body(req, 4096);

@@ -5,6 +5,7 @@ import { GoogleAuth, OAuth2Client } from 'google-auth-library';
 import { createApi } from './api.mjs';
 import { firestoreStore } from './ledger-store.mjs';
 import { sheetExpenses } from './shared-expenses.mjs';
+import { tripTranslator } from './translate.mjs';
 
 const env = name => {
   const value = process.env[name];
@@ -40,7 +41,8 @@ const oauth = {
   }
 };
 
-const store = firestoreStore(new Firestore({projectId: env('GOOGLE_CLOUD_PROJECT')}));
+const db = new Firestore({projectId: env('GOOGLE_CLOUD_PROJECT')});
+const store = firestoreStore(db);
 const expenseSheet=process.env.TRIP_EXPENSE_SHEET_ID ? sheetExpenses({
   spreadsheetId:process.env.TRIP_EXPENSE_SHEET_ID,
   sheetId:env('TRIP_EXPENSE_TAB_ID'),
@@ -49,5 +51,9 @@ const expenseSheet=process.env.TRIP_EXPENSE_SHEET_ID ? sheetExpenses({
     return async (url,data) => (await auth.request({url,method:data?'POST':'GET',data,timeout:9000})).data;
   })()
 }) : undefined;
-const handler = createApi({oauth, store, expenseSheet, site, backend, secret, allowedMembers});
+const translateAuth=new GoogleAuth({scopes:['https://www.googleapis.com/auth/cloud-platform']});
+const translator=tripTranslator({db,request:async (url,data)=>(await translateAuth.request({
+  url,method:data?'POST':'GET',data,timeout:8500,retry:false
+})).data});
+const handler = createApi({oauth, store, expenseSheet, translator, site, backend, secret, allowedMembers});
 createServer(handler).listen(Number(process.env.PORT || 8080), '0.0.0.0');

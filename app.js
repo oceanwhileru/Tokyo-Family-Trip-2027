@@ -4,6 +4,8 @@
   const T = window.TRANSPORT;
   const L = window.TRIP_LEDGER;
   const cloud = window.TRIP_LEDGER_CLOUD;
+  const japanese = window.TRIP_JAPANESE;
+  let translationLoginNote='';
   const cloudLedger = {member:'',rows:[],busy:false,message:''};
   const expenseSync = {working:false,message:''};
   const S = D.src;
@@ -93,11 +95,25 @@
       '<a href="#'+page+'/'+id+'" '+(String(id)===String(active)?'aria-current="page"':'')+'>'+esc(label)+'</a>').join('')+'</nav>';
   }
   function taskList() {
-    const done=D.tasks.filter(t=>me().tasks[t.id]).length;
-    return '<p class="muted small">'+esc(memory.profile)+' 已勾選 '+done+' / '+D.tasks.length+' · 儲存在目前瀏覽器</p><div class="task-list">'+D.tasks.map(t=>
-      '<div class="task"><input id="task-'+t.id+'" type="checkbox" data-check="tasks:'+t.id+'" '+(me().tasks[t.id]?'checked':'')+
+    const done=D.tasks.filter(t=>t.completed||me().tasks[t.id]).length;
+    return '<p class="muted small">'+esc(memory.profile)+' 已完成 '+done+' / '+D.tasks.length+' · 個人勾選儲存在目前瀏覽器</p><div class="task-list">'+D.tasks.map(t=>
+      '<div class="task"><input id="task-'+t.id+'" type="checkbox" data-check="tasks:'+t.id+'" '+(t.completed?'checked disabled':me().tasks[t.id]?'checked':'')+
       '><div><label for="task-'+t.id+'">'+esc(t.title)+'</label><div class="record-meta">'+esc(t.owner+' · '+t.due)+'</div><p class="small">'+esc(t.note)+'</p>'+
       ext(t.url,'官方資訊')+'</div></div>').join('')+'</div>';
+  }
+  function flightCards(home=false) {
+    const rows=[
+      ['去程｜MM626','1/24（日）10:40 桃園 T1（台灣時間） → 14:55 成田 T1（日本時間）',S.peachTPE,'桃園 T1 指引'],
+      ['回程｜MM623','1/28（四）16:40 成田 T1 北翼（日本時間） → 20:00 桃園 T1（台灣時間）',S.peachNRT,'成田 T1 指引']
+    ];
+    return '<div class="grid two">'+rows.map(([title,detail,url,label])=>
+      card(title,detail,links([[url,label],...(home?[[S.peachStatus,'查航班狀態']]:[])]))).join('')+'</div>';
+  }
+  function stayCards() {
+    return '<div class="grid two">'+[D.places.hotel,D.places.clad].map(h=>
+      '<article class="card"><p class="eyebrow">'+esc(h.stay)+'</p><h3>'+esc(h.cn)+'</h3>'+chips(chip(h.booking),h.paid?chip('已付款'):'')+
+      '<p>'+esc(h.address)+'</p><p class="small">'+esc(h.times)+'</p>'+
+      links([[map(h.en+' '+h.address),'地圖導航'],[h.official,'飯店官網']])+'</article>').join('')+'</div>';
   }
   function dashboard() {
     const now=new Date();
@@ -107,17 +123,18 @@
     const over=today>D.days[4].date;
     const upcoming=D.days.flatMap(d=>d.events.filter(e=>e.kind==='main').map(e=>({d,e,ts:when(d,e)}))).filter(x=>x.ts>now).sort((a,b)=>a.ts-b.ts)[0];
     const next=upcoming?upcoming.d.label+' '+upcoming.e.time+' '+upcoming.e.zone+' · '+upcoming.e.title:'五天行程已結束';
-    const reminders=[['HOTEL CLAD 尚未訂房','1/26 兩間富士景房，優先雙床房與一泊二食。','#transport/stay'],
-      ['御殿場租車尚未預訂','1/26–1/27 行程區段，先確認雪胎與駕駛條件。','#transport/rental'],
-      ['日本私人包車待決定','1/28 四人 ¥16,000 為使用者報價。11:40 JST 前開始赴機場。','#transport/airport']];
+    const reminders=[['1/28 飯店至成田包車','Vessel Inn 出發，已預訂、已付款。上車時間依預約通知，最晚 11:40 JST 上路。','#transport/airport'],
+      ['御殿場租車尚未預訂','1/26–1/27 行程區段，先確認雪胎與駕駛條件。','#transport/rental']];
     return '<section class="hero">'+photo('fuji',true)+'<div><p class="hero-meta">2027.01.24 – 01.28 ｜ 五天四夜</p><h1><span>Tokyo Family</span><span>Trip <b class="year">2027</b></span></h1>'+
       '<p class="hero-zh">東京家族旅行</p><div class="hero-foot"><span>東京・御殿場・富士山</span><span>4 位成人</span></div></div>'+
       '<div class="countdown"><strong>'+esc(remain>0?remain:over?'完成':'DAY '+tripDay.id)+'</strong><span>'+esc(remain>0?'距出發 · 天':over?'旅程已結束':'旅途中 · JST')+'</span></div></section>'+
       (window.TRIP_VERSION?'<section class="home-version" data-version-panel aria-label="網站版本"></section>':'')+
+      section('Peach 航班',flightCards(true)+'<p class="record-meta">時刻依原訂單資料。出發前請核對最新班表與航廈。</p>',internal('transport/flights','航班與行李'))+
+      section('住宿',stayCards(),internal('transport/stay','飯店詳情'))+
       section('五天行程','<div class="daystrip">'+D.days.map(d=>'<a href="#itinerary/'+d.id+'" class="day-short">'+photo(d.photo,true)+'<span class="day-num">DAY '+d.id+' · '+esc(d.label)+'</span><b>'+esc(d.area)+'</b></a>').join('')+'</div>',
         '<div class="member-row" aria-label="四位家人">'+D.members.map(n=>'<button class="member" data-action="profile" data-value="'+n+'" aria-pressed="'+(n===memory.profile)+'"><i aria-hidden="true">'+n[0]+'</i>'+n+'</button>').join('')+'</div>')+
       '<div class="dash-lower">'+section(tripDay?'今天在日本':over?'旅行回顧':'出發前','<article class="panel"><h3>'+esc(tripDay?tripDay.title:over?'回顧收藏與費用':'下一個活動')+'</h3><p>'+esc(tripDay?tripDay.summary:next)+'</p>'+
-        (tripDay?'<p class="small muted">'+esc(next)+'</p>':'')+'<div class="tools-row">'+internal(tripDay?'itinerary/'+tripDay.id:'itinerary/1','查看行程',true)+internal('tools','旅行工具')+'</div></article>')+
+        (tripDay?'<p class="small muted">'+esc(next)+'</p>':'')+'<div class="tools-row">'+internal(tripDay?'itinerary/'+tripDay.id:'itinerary/1','查看行程',true)+internal('tools','旅行工具')+internal('tools/translate','日文翻譯')+'</div></article>')+
       section('三地天氣','<div id="weather-view">'+weatherView()+'</div>',button('weather','更新'))+'</div>'+
       section(over?'出發前安排紀錄':'住宿與交通提醒','<div class="grid dash-alerts">'+reminders.map(([title,detail,url])=>
         '<article class="alert"><h3>'+esc(title)+'</h3><p class="small">'+esc(detail)+'</p><div class="tools-row">'+internal(url.slice(1),'查看詳情')+'</div></article>').join('')+'</div>')+
@@ -258,10 +275,9 @@
   ];
   const transportTabs=[['flights','航班'],['airport','成田往返'],['fuji','市區・富士山'],['rental','租車自駕'],['roads','停車及道路'],['stay','兩間飯店']];
   function flights() {
-    return '<div class="grid two">'+card('去程｜MM626','1/24（日）10:40 台灣時間 桃園 T1 → 14:55 JST 成田 T1。抵達後至少保留三小時，到飯店目標 17:55。',chips(chip('使用者提供'),badge('Pending'))+links([[S.peachTPE,'桃園 T1 官方指引'],[map('Taoyuan International Airport Terminal 1'),'桃園 T1 地圖']]))+
-      card('回程｜MM623','1/28（四）16:40 JST 成田 T1 北翼 4F → 20:00 台灣時間 桃園 T1。最晚 11:40 JST 開始赴機場。',chips(chip('使用者提供'),badge('Pending'))+links([[S.peachNRT,'成田 T1 官方指引'],[map('Narita Terminal 1 North Wing'),'成田 T1 北翼地圖']]))+'</div>'+
+    return flightCards()+
       section('航班時刻與行李查核','<article class="panel"><p>航空公司機場指南已核對兩地均為 T1。去回時刻保留訂單原資料，官方航線可用日期下拉查詢，出票與變更以訂單為準。公開冬季班表的非官方交叉資料另列 12–2 月回程 16:35，尚待 Peach 指定日期班表或訂單核實。如確認提前 5 分鐘，五小時緩衝的出發上限也前移至 11:35。</p>'+
-      '<p>Peach 國際線一般報到窗口為起飛前 120 至 50 分鐘，登機口一般為起飛前 30 分鐘。隨身行李含個人物品合計兩件、總重 7 kg，登機箱三邊合計 115 cm 以內且須符合單邊限制。托運件數看票種與加購，單件標準 20 kg，超重按官網。</p>'+links([[S.peachLookup,'指定日期班表'],[S.peachStatus,'Peach 航班狀態'],[S.peachCheck,'報到規定'],[S.carry,'隨身行李'],[S.bags,'托運行李']])+'</article>');
+      '<p>成田去程抵達後至少預留三小時，回程在 T1 北翼 4F 報到。依 Peach 桃園與成田機場指引，報到時段為起飛前 150 至 50 分鐘，請預留前往登機口的時間。隨身行李含個人物品合計兩件、總重 7 kg，登機箱三邊合計 115 cm 以內且須符合單邊限制。托運件數看票種與加購，單件標準 20 kg，超重按官網。</p>'+links([[S.peachLookup,'指定日期班表'],[S.peachStatus,'Peach 航班狀態'],[S.peachCheck,'報到規定'],[S.carry,'隨身行李'],[S.bags,'托運行李'],[map('Taoyuan International Airport Terminal 1'),'桃園 T1 地圖'],[map('Narita Terminal 1 North Wing'),'成田 T1 北翼地圖']])+'</article>');
   }
   function range(values,count=1) {
     if(!values)return '需詢價';
@@ -272,7 +288,7 @@
     const airportMap='Narita Airport Terminal 1 North Wing';
     const depart=D.places.hotel.en;
     const group=(title,items,returning)=>section(title,'<div class="grid">'+items.map((v,i)=>
-      '<article class="card"><h3>'+esc(v.name)+'</h3><p><b>四人 </b>'+esc(range(v.cost))+'</p><p><b>每人 </b>'+esc(range(v.cost,4))+'</p>'+
+      '<article class="card"><h3>'+esc(v.name)+'</h3>'+(v.booking?chips(chip(v.booking)):'')+'<p><b>'+(v.booking?'四人原報價 ':'四人 ')+'</b>'+esc(range(v.cost))+'</p><p><b>'+(v.booking?'每人原報價 ':'每人 ')+'</b>'+esc(range(v.cost,4))+'</p>'+
       '<p class="small">'+esc(v.min+' · '+v.changes)+'</p><p>'+esc(v.comfort)+'</p><p>'+esc(v.schedule)+'</p><p class="small muted">'+esc(v.detail)+'</p>'+
       links([[v.url,'官方資訊'],[routeLink(returning?depart:airportMap,returning?airportMap:depart,(!returning&&i>=2)||(returning&&i===0)?'driving':'transit'),'路線導航']])+'</article>').join('')+'</div>');
     return '<article class="alert"><h3>1/28 返程至少保留五小時</h3><p>11:40 JST 為最晚上路時間。若訂單確認 16:35，改以 11:35 為上限；必要時再提早。規劃時間含候車與站內移動。</p></article>'+
@@ -305,9 +321,10 @@
       '<p>'+esc(h.address+' · '+h.tel)+'</p><p>'+esc(h.details)+'</p><p>一般入住 14:00、退房 11:00，訂單優先。飯店指引由日比谷線入谷站 3／4 號出口步行約一分鐘。推大件行李請看電梯符號與乘車方向：下谷方面有地面電梯路線，依東京 Metro 平面圖選出口。也可從京成上野搭計程車。</p>'+
       '<p>館旁停車一般車 ¥2,000／晚，先詢問預約。附近可查便利店、超市、藥妝與早餐。</p>'+
       links([[h.official,'飯店官網'],[S.hotelAccess,'飯店交通與停車'],[S.iriya,'東京 Metro 無障礙'],[S.iriyaMap,'入谷車站平面圖'],[map(h.en+' '+h.address),'飯店導航']])+'</article>'+
-      '<article class="card"><p class="eyebrow">1/26–1/27 · 御殿場</p><h3>'+esc(c.cn)+'</h3><p>'+esc(c.ja+' · '+c.address+' · '+c.tel)+'</p>'+chips(chip(c.booking,'pending'),chip('官網查詢快照 · '+D.checked,'live'))+
-      '<p>'+esc(c.details)+'</p><p><b>富士景雙床</b> 23㎡，兩張約 115 cm 床。<b>富士景雙人床</b> 23㎡，一張 180 cm 床。一般房型為淋浴間。可見富士山的情況依雲層、天候與房位。</p>'+
-      '<p>2026/11/25 官網查詢 1/26–1/27、兩房各兩成人，富士景雙床顯示剩 3 間。一泊二食兩房 ¥70,200（平均 ¥35,100／房），含早餐兩房 ¥50,200（平均 ¥25,100／房），價差 ¥20,000。費用含消費稅，入湯稅另計，一般每位 ¥150、四人約 ¥600。富士景雙人房在該條件下顯示無空房。庫存與價格會變動。 </p><p>這兩個方案的取消費由入住前 7 日起依階段收取：7 日前起 20%、3 日前起 30%、前一日 50%、當日或未到 100%。以 1/26 入住倒推，通常需在 1/18 前完成免費取消，確切時間依訂單。入住前或退房後行李寄存尚待飯店答覆。</p>'+
+      '<article class="card"><p class="eyebrow">1/26–1/27 · 御殿場</p><h3>'+esc(c.cn)+'</h3><p>'+esc(c.ja+' · '+c.address+' · '+c.tel)+'</p>'+chips(chip(c.booking),c.paid?chip('已付款'):'')+
+      '<p>'+esc(c.details)+'</p><p>'+esc(c.times)+'</p><p>行李寄存請向飯店確認。</p>'+
+      '<details class="section"><summary>房型與 11/25 歷史報價</summary><p><b>富士景雙床</b> 23㎡，兩張約 115 cm 床。<b>富士景雙人床</b> 23㎡，一張 180 cm 床。可見富士山的情況依雲量和房位。</p>'+
+      '<p>2026/11/25 查詢兩間富士景雙床的參考價，一泊二食 ¥70,200，含早餐 ¥50,200。含消費稅，入湯稅另計。已訂房的費用、稅金和取消期限以訂單為準。</p></details>'+
       '<p>花衣早餐 07:00–09:30（09:00 最後入店），一泊二食晚餐為以靜岡料理為特色的自助餐，17:30–21:30（20:30 最晚入場），該方案最晚入住 20:00。早餐為和洋自助餐。住客泡湯一般入住後至 23:00、翌日 06:00–09:00，依最新規則。</p>'+
       '<p>Outlet HILL SIDE 沿飯店／木之花之湯標示前往。專用停車一般免費，退房日 14:00 前可停，車高與特殊車種先問。</p>'+
       links([[S.cladBook,'官方訂房'],[S.cladDinnerPlan,'指定日一泊二食'],[S.cladBreakfastPlan,'指定日含早餐'],[S.cityBath,'御殿場市入湯稅'],[S.cladRooms,'房型'],[S.cladFood,'餐飲'],[S.cladBath,'木之花之湯'],[S.cladFAQ,'飯店常見問題'],[S.cladAccess,'停車及動線'],[map('HOTEL CLAD'),'飯店導航']])+'</article></div>';
@@ -599,9 +616,9 @@
       '</article>'+
       section('個人記帳明細','<article class="panel" id="ledger-records">'+ledgerRecords()+'</article>');
   }
-  const toolTabs=[['currency','匯率換算'],['shopping','購物清單'],['expenses','費用分攤'],['ledger','個人記帳']];
+  const toolTabs=[['currency','匯率換算'],['shopping','購物清單'],['expenses','費用分攤'],['ledger','個人記帳'],['translate','日文翻譯']];
   function toolsView(tab) {
-    const views={currency,shopping:shoppingTool,expenses,ledger:ledgerTool};
+    const views={currency,shopping:shoppingTool,expenses,ledger:ledgerTool,translate:()=>japanese.view(cloud)};
     const active=Object.hasOwn(views,tab)?tab:'currency';
     return heading('旅行工具','目前使用者：'+memory.profile)+tabs('tools',toolTabs,active)+views[active]();
   }
@@ -620,12 +637,12 @@
   ];
   function sources(){
     const offline=window.TRIP_ASSETS?
-      '<p>你正在使用單檔離線版，相片及行程已內嵌。天氣、匯率更新、查詢官網與地圖需要網路。</p>':
+      '<p>你正在使用單檔離線版，相片及行程已內嵌。天氣、匯率更新、翻譯、查詢官網與地圖需要網路。</p>':
       '<p>下載單檔後可以直接用瀏覽器開啟。離線可用行程、相片、店鋪搜尋、清單與試算。</p><div class="tools-row"><a class="btn primary" href="Tokyo-Family-Trip-2027-offline.html" download>下載單檔離線版</a></div>';
     return heading('資料與離線版','研究基準 '+D.checked)+
       '<article class="panel"><h2>查核狀態</h2>'+chips(badge('Confirmed'),badge('Estimated'),badge('Pending'),badge('Live'))+
       '<p>官方通用資訊已核對，以旅行日業者公告為準。旅行意向與訂房狀態獨立記錄。使用者資料包括預訂住宿、航班時刻、成員分工、私人包車報價及行程緩衝。規劃費用與時間可隨後續報價調整。</p></article>'+
-      section('待複核資訊','<article class="panel"><ul><li>Peach 指定日航班時刻與票種、成田包車。</li><li>HOTEL CLAD 請重查下單時庫存、最終價格、免費取消時點及行李寄存。</li><li>租車車級、雪胎、跨縣、保險和取還店。班次、車票、餐廳與停車等依指定日公告。</li></ul></article>')+
+      section('待複核資訊','<article class="panel"><ul><li>Peach 指定日航班時刻與票種、成田包車上車時間。</li><li>HOTEL CLAD 的行李寄存與訂單餐次。</li><li>租車車級、雪胎、跨縣、保險和取還店。班次、車票、餐廳與停車等依指定日公告。</li></ul></article>')+
       section('官方資料','<div class="grid two">'+sourceGroups.map(([title,items])=>'<article class="card"><h3>'+esc(title)+'</h3>'+links(items)+'</article>').join('')+'</div>')+
       section('離線及個人資料','<article class="panel">'+offline+'<p>個人勾選、收藏、購物和費用存在目前瀏覽器，四位家人可分別選名字。清單不會跨裝置同步，同一瀏覽器的姓名切換可查看各自本機資料。清除瀏覽器資料可能一併清除紀錄。</p></article>')+
       section('照片來源','<article class="panel"><p>照片取自 Wikimedia Commons，縮放與壓縮顯示。</p><ul>'+credits.map(([title,author,license,file,link])=>'<li>'+esc(title+' · '+author)+' · '+ext('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file),'原始檔')+' · '+ext(link,license)+'</li>').join('')+'</ul></article>');
@@ -643,6 +660,7 @@
     const views={home:dashboard,itinerary:()=>agenda(tab),dining:()=>listing('dining'),shopping:()=>listing('shopping'),
       transport:()=>transport(tab),tools:()=>toolsView(tab),sources};
     root.innerHTML=views[page]();
+    japanese.mount(cloud,translationLoginNote);
     window.TRIP_VERSION?.render();
     if(move){window.scrollTo(0,0);root.focus({preventScroll:true});}
     if(!canStore)root.insertAdjacentHTML('afterbegin','<p class="panel small">這個瀏覽器目前無法保存資料。你仍可在本次開啟期間使用與匯出。</p>');
@@ -780,6 +798,11 @@
       if(currentRoute().tab==='expenses'){
         expenseSync.message=error||'';
         drawExpenseSync();
+      }else if(currentRoute().tab==='translate'){
+        translationLoginNote=error||'';
+        const form=$('#translation-form');
+        const signInHidden=form?.querySelector('#translation-login')?.hidden;
+        if(error||signInHidden!==cloud.signedIn)render();
       }else if(error){
         cloudLedger.message=error;render();
       }else if(cloud.signedIn&&currentRoute().tab==='ledger'){
@@ -788,6 +811,7 @@
     }catch{
       const message='登入未完成，請再試一次。';
       if(currentRoute().tab==='expenses'){expenseSync.message=message;drawExpenseSync();}
+      else if(currentRoute().tab==='translate'){translationLoginNote=message;render();}
       else{cloudLedger.message=message;drawCloudLedger();}
     }
   }

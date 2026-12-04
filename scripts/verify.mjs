@@ -7,7 +7,7 @@ import { bundleFolder, buildIdPattern, loadRelease, makeBuildId, renderOnline, s
 const read = (name, encoding = 'utf8') => readFile(new URL('../' + name, import.meta.url), encoding);
 const window = {};
 for (const name of ['data.js','transport.js']) runInNewContext(await read(name), { window });
-const { days, tasks, members } = window.TRIP;
+const { days, tasks, members, places } = window.TRIP;
 const { airport, plans, fields, outletBus } = window.TRANSPORT;
 const time = (date,e) => Date.parse(date+'T'+e.time+':00'+(e.zone==='TST'?'+08:00':'+09:00'));
 const embeddedRelease = html => JSON.parse(html.match(/<script id="trip-release" type="application\/json">(.*?)<\/script>/)?.[1] ?? 'null');
@@ -33,6 +33,14 @@ test('the shared agenda retains flight details and the Japan return quote', () =
   assert.equal(airport.in[2].cost[0],29000);
   assert.equal(airport.in[3].cost,null);
   assert.equal(airport.out[0].cost[0],16000);
+});
+
+test('hotel and return charter confirmations are shared defaults', () => {
+  assert.equal(places.clad.booking,'已預訂');
+  assert.equal(places.clad.paid,true);
+  assert.equal(airport.out[0].booking,'已預訂・已付款');
+  assert.deepEqual(Array.from(tasks.filter(task=>task.completed),task=>task.id),['clad','jpchauffeur']);
+  assert.match(days[4].events[3].detail,/已預訂並付款.*11:40 JST/);
 });
 test('every rental plan matches the complete cost model', () => {
   assert.deepEqual(Array.from(plans,p=>p.name.split('｜')[0]),['A','B','C','D 變體','E','基準']);

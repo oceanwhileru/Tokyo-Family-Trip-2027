@@ -51,7 +51,8 @@ test('login handoff, concurrent device identity, locked amounts, import and dele
   };
   const pushes=[];
   const expenseSheet={check:async()=>{},add:async (sub,entry)=>{pushes.push([sub,entry]);return {added:true};}};
-  const api = createApi({oauth,store,expenseSheet,site:origin+'/Tokyo/',backend:'https://backend.example',
+  const translator={check:async()=>{},translate:async input=>input.text==='上野駅'?'上野站':null};
+  const api = createApi({oauth,store,expenseSheet,translator,site:origin+'/Tokyo/',backend:'https://backend.example',
     secret:'test-only-session-signing-secret-not-for-use',
     allowedMembers:{'judy@example.test':'Judy','amy@example.test':'Amy'},now:()=>time});
   const server = createServer(api).listen(0,'127.0.0.1');
@@ -93,10 +94,17 @@ test('login handoff, concurrent device identity, locked amounts, import and dele
   assert.equal((await begin('judy',true)).result.get('error'),'login');
   assert.equal((await begin('stranger')).result.get('error'),'account');
   assert.ok((await begin('judy',false,'expenses')).result.get('handoff'));
+  assert.ok((await begin('judy',false,'translate')).result.get('handoff'));
   const first=await signIn('judy');
   const second=await signIn('judy');
   const amy=await signIn('amy');
   assert.equal(first.member,'Judy');
+  const translate=(token,value)=>call('/translate',{method:'POST',token,value:{source:'ja',target:'zh-TW',text:'上野駅',...value}});
+  assert.equal((await translate(undefined)).status,401);
+  assert.deepEqual(await (await translate(first.token,{})).json(),{text:'上野站'});
+  assert.equal((await translate(first.token,{target:'en'})).status,400);
+  assert.equal((await translate(first.token,{text:'上野駅'.repeat(167)})).status,400);
+  assert.equal((await translate(first.token,{text:'東京'})).status,429);
   const expense={id:'test-expense',name:'餐費',amount:5000,currency:'TWD',payer:'Judy',people:['Judy','Amy'],date:''};
   const send=(token,member,record)=>call('/shared-expenses',{method:'POST',token,value:{member,expense:record}});
   assert.equal((await send(undefined,'Judy',expense)).status,401);

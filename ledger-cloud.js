@@ -38,13 +38,13 @@ window.TRIP_LEDGER_CLOUD = (() => {
     sessionStorage.setItem(proofKey, proof);
     const url = new URL('/auth/start', base);
     url.searchParams.set('challenge', challenge);
-    if(view==='expenses')url.searchParams.set('view',view);
+    if(['expenses','translate'].includes(view))url.searchParams.set('view',view);
     location.assign(url.href);
   }
 
   async function acceptReturn() {
     const [path, params] = location.hash.slice(1).split('?');
-    if (!['tools/ledger','tools/expenses'].includes(path) || !params) return null;
+    if (!['tools/ledger','tools/expenses','tools/translate'].includes(path) || !params) return null;
     const fields = new URLSearchParams(params);
     if (!fields.has('handoff') && !fields.has('error')) return null;
     history.replaceState(history.state, '', '#'+path);
@@ -61,6 +61,7 @@ window.TRIP_LEDGER_CLOUD = (() => {
   return {
     get signedIn() { return Boolean(token); },
     login, logout, acceptReturn,
+    translate: (source,target,text)=>request('/translate','POST',{source,target,text}),
     shareExpense: (member,expense) => request('/shared-expenses','POST',{member,expense}),
     read: () => request('/entries'),
     add: rows => request('/entries','POST',{rows}),
